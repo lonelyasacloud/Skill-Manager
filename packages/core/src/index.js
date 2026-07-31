@@ -8,17 +8,21 @@ const exec = promisify(execFile);
 export const storeRoot = () => process.env.SKILL_MANAGER_HOME || path.join(os.homedir(), '.skill-manager', 'skills');
 
 export function parseSimpleYaml(text) {
-  const out = {}; let section = out; let listKey = null;
+  const root = {}; const stack = [{ indent: -1, value: root }];
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim(); if (!line || line.startsWith('#')) continue;
-    const m = line.match(/^([\w-]+):\s*(.*)$/); if (m) {
-      const [, key, value] = m; if (value) section[key.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value.replace(/^['"]|['"]$/g, '');
-      else { section[key.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = {}; section = section[key.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]; listKey = null; }
-      continue;
-    }
-    const item = line.match(/^-\s*(.*)$/); if (item && section && typeof section === 'object') { if (!listKey) { listKey = Object.keys(section).at(-1); section[listKey] = []; } section[listKey].push(item[1]); }
+    if (!raw.trim() || raw.trim().startsWith('#')) continue;
+    const indent = raw.match(/^\s*/)[0].length, line = raw.trim();
+    while (stack.length > 1 && indent <= stack.at(-1).indent) stack.pop();
+    const parent = stack.at(-1).value; const item = line.match(/^-\s*(.*)$/);
+    if (item) { if (!Array.isArray(parent)) continue; parent.push(item[1].replace(/^['"]|['"]$/g, '')); continue; }
+    const m = line.match(/^([\w-]+):\s*(.*)$/); if (!m) continue;
+    const key = m[1].replace(/[-_]([a-z])/g, (_, c) => c.toUpperCase()), value = m[2];
+    if (value) parent[key] = value.replace(/^['"]|['"]$/g, '');
+    else { const next = {}; parent[key] = next; stack.push({ indent, value: next }); }
+    const nextLine = text.split(/\r?\n/)[text.split(/\r?\n/).indexOf(raw) + 1] || '';
+    if (nextLine.trim().startsWith('-')) { parent[key] = []; stack.pop(); stack.push({ indent, value: parent[key] }); }
   }
-  return out;
+  return root;
 }
 
 export async function readManifest(dir) { const file = path.join(dir, 'skill.yaml'); return parseSimpleYaml(await fs.readFile(file, 'utf8')); }
@@ -28,8 +32,9 @@ export async function discover(roots = [storeRoot()]) {
   } return found;
 }
 const configDir = project => process.env.SKILL_MANAGER_CONFIG_DIR || path.join(project, '.skill-manager');
-export async function readConfig(project = process.cwd()) { for (const file of [path.join(project, '.codex', 'skills.json'), path.join(configDir(project), 'skills.json')]) { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch {} } return { version: 1, enabled: [], disabled: [] }; }
-export async function writeConfig(project, config) { const dir = configDir(project); await fs.mkdir(dir, { recursive: true }); await fs.writeFile(path.join(dir, 'skills.json'), JSON.stringify(config, null, 2) + '\n'); }
+const configYaml = config => `version: 1\nskills:\n  enabled:\n${config.enabled.map(x => `    - ${x}`).join('\n')}\n  disabled:\n${config.disabled.map(x => `    - ${x}`).join('\n')}\n`;
+export async function readConfig(project = process.cwd()) { for (const file of [path.join(project, '.codex', 'skills.yaml'), path.join(configDir(project), 'skills.yaml'), path.join(project, '.codex', 'skills.json'), path.join(configDir(project), 'skills.json')]) { try { const value = file.endsWith('.json') ? JSON.parse(await fs.readFile(file, 'utf8')) : parseSimpleYaml(await fs.readFile(file, 'utf8')); const list = x => Array.isArray(x) ? x : []; return { version: 1, enabled: list(value.skills?.enabled || value.enabled), disabled: list(value.skills?.disabled || value.disabled) }; } catch {} } return { version: 1, enabled: [], disabled: [] }; }
+export async function writeConfig(project, config) { const dir = configDir(project); await fs.mkdir(dir, { recursive: true }); await fs.writeFile(path.join(dir, 'skills.yaml'), configYaml(config)); }
 export async function installGit(url, ref) { await fs.mkdir(storeRoot(), { recursive: true }); const name = url.split('/').pop().replace(/\.git$/, ''); const dest = path.join(storeRoot(), name); await exec('git', ['clone', '--depth', '1', ...(ref ? ['--branch', ref] : []), url, dest]); return { name, path: dest, source: url }; }
 export function recommend(project, skills, config, task = '') { return skills.map(s => { let score = 0; const reasons = []; const d = s.manifest.detect || {}; if ((d.dependencies || []).some(x => project.dependencies.includes(x))) { score += 3; reasons.push('项目依赖匹配'); } if ((d.files || []).some(x => project.files.some(f => f.endsWith(x.replace('**/', ''))))) { score += 2; reasons.push('项目文件匹配'); } if ((s.manifest.useWhen || []).some(x => task.toLowerCase().includes(x.toLowerCase()))) { score += 3; reasons.push('任务描述匹配'); } return { skill: s, score, reasons }; }).filter(x => x.score > 0 && !config.enabled.includes(x.skill.manifest.name)).sort((a, b) => b.score - a.score || a.skill.manifest.name.localeCompare(b.skill.manifest.name)); }
 export async function scanProject(project) { let files = [], dependencies = []; try { files = await walk(project); const pkg = JSON.parse(await fs.readFile(path.join(project, 'package.json'), 'utf8')); dependencies = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) }); } catch {} return { files, dependencies }; }
