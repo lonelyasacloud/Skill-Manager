@@ -1,0 +1,7 @@
+{
+  "name": "skill-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "tsc -b", "typecheck": "tsc -b --pretty false", "test": "vitest run", "dev": "tsx packages/cli/src/index.ts"},
+  "workspaces": ["packages/*"]
+}

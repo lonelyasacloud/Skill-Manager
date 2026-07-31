@@ -1,0 +1,10 @@
+name: sample-frontend-skill
+version: 0.1.0
+description: Example project-aware Skill
+detect:
+  files:
+    - package.json
+  dependencies:
+    - react
+use_when:
+  - frontend
