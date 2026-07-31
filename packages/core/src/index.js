@@ -26,7 +26,7 @@ export function parseSimpleYaml(text) {
 }
 
 export async function readManifest(dir) { try { return parseSimpleYaml(await fs.readFile(path.join(dir, 'skill.yaml'), 'utf8')); } catch { const text = await fs.readFile(path.join(dir, 'SKILL.md'), 'utf8'); const title = text.match(/^#\s+(.+)$/m)?.[1]; return { name: path.basename(dir), version: 'native', description: title || 'Codex Skill' }; } }
-export async function discover(roots = [storeRoot(), path.join(os.homedir(), '.codex', 'skills')]) {
+export async function discover(roots = [storeRoot(), path.join(os.homedir(), '.codex', 'skills'), path.join(os.homedir(), '.codex', 'plugins', 'cache')]) {
   const found = []; const visit = async (dir, source) => { let entries; try { entries = await fs.readdir(dir, { withFileTypes: true }); } catch { return; }
     if (entries.some(e => e.isFile() && e.name === 'skill.yaml' || e.isFile() && e.name === 'SKILL.md')) { try { const manifest = await readManifest(dir); if (manifest.name) found.push({ manifest, path: dir, source: entries.some(e => e.name === 'SKILL.md') ? 'codex' : source }); } catch {} return; }
     for (const e of entries) if (e.isDirectory() && !['.git', 'node_modules'].includes(e.name)) await visit(path.join(dir, e.name), source);
