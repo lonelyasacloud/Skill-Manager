@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSimpleYaml, readConfig, writeConfig, recommend } from '../src/index.js';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { parseSimpleYaml, readConfig, writeConfig, recommend, discover } from '../src/index.js';
+import { mkdtemp, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -27,4 +27,13 @@ test('recommends a Skill when a recursive file glob matches', () => {
   const result = recommend({ files: ['src/App.tsx'], dependencies: [] }, skills, { enabled: [], disabled: [] });
   assert.equal(result[0].skill.manifest.name, 'frontend');
   assert.match(result[0].reasons[0], /文件/);
+});
+
+test('discovers native Codex SKILL.md directories', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'codex-skills-'));
+  await mkdir(path.join(root, 'native-demo'), { recursive: true });
+  await writeFile(path.join(root, 'native-demo', 'SKILL.md'), '# Native Demo\n\nUseful demo skill.');
+  const result = await discover([root]);
+  assert.equal(result[0].manifest.name, 'native-demo');
+  assert.equal(result[0].source, 'codex');
 });

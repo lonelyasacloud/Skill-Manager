@@ -25,11 +25,12 @@ export function parseSimpleYaml(text) {
   return root;
 }
 
-export async function readManifest(dir) { const file = path.join(dir, 'skill.yaml'); return parseSimpleYaml(await fs.readFile(file, 'utf8')); }
-export async function discover(roots = [storeRoot()]) {
-  const found = []; for (const root of roots) { let entries = []; try { entries = await fs.readdir(root, { withFileTypes: true }); } catch { continue; }
-    for (const e of entries) if (e.isDirectory()) { try { const manifest = await readManifest(path.join(root, e.name)); if (manifest.name && manifest.version) found.push({ manifest, path: path.join(root, e.name), source: 'local' }); } catch {} }
-  } return found;
+export async function readManifest(dir) { try { return parseSimpleYaml(await fs.readFile(path.join(dir, 'skill.yaml'), 'utf8')); } catch { const text = await fs.readFile(path.join(dir, 'SKILL.md'), 'utf8'); const title = text.match(/^#\s+(.+)$/m)?.[1]; return { name: path.basename(dir), version: 'native', description: title || 'Codex Skill' }; } }
+export async function discover(roots = [storeRoot(), path.join(os.homedir(), '.codex', 'skills')]) {
+  const found = []; const visit = async (dir, source) => { let entries; try { entries = await fs.readdir(dir, { withFileTypes: true }); } catch { return; }
+    if (entries.some(e => e.isFile() && e.name === 'skill.yaml' || e.isFile() && e.name === 'SKILL.md')) { try { const manifest = await readManifest(dir); if (manifest.name) found.push({ manifest, path: dir, source: entries.some(e => e.name === 'SKILL.md') ? 'codex' : source }); } catch {} return; }
+    for (const e of entries) if (e.isDirectory() && !e.name.startsWith('.')) await visit(path.join(dir, e.name), source);
+  }; for (const root of roots) await visit(root, root.includes('.codex') ? 'codex' : 'local'); return found;
 }
 const configDir = project => process.env.SKILL_MANAGER_CONFIG_DIR || path.join(project, '.skill-manager');
 const configYaml = config => `version: 1\nskills:\n  enabled:\n${config.enabled.map(x => `    - ${x}`).join('\n')}\n  disabled:\n${config.disabled.map(x => `    - ${x}`).join('\n')}\n`;
