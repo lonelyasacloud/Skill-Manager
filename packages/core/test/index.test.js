@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSimpleYaml, readConfig, writeConfig, recommend, discover } from '../src/index.js';
+import { parseSimpleYaml, readConfig, writeConfig, recommend, discover, readManifest } from '../src/index.js';
 import { mkdtemp, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -44,4 +44,12 @@ test('discovers Skills inside hidden Codex system directories', async () => {
   await writeFile(path.join(root, '.system', 'hidden-demo', 'SKILL.md'), '# Hidden Demo');
   const result = await discover([root]);
   assert.equal(result[0].manifest.name, 'hidden-demo');
+});
+
+test('extracts a useful description from native SKILL.md', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'skill-description-'));
+  await mkdir(path.join(root, 'demo'), { recursive: true });
+  await writeFile(path.join(root, 'demo', 'SKILL.md'), '# Demo Skill\n\nHelps review code with concise, actionable feedback.\n\n## Usage');
+  const manifest = await readManifest(path.join(root, 'demo'));
+  assert.equal(manifest.description, 'Helps review code with concise, actionable feedback.');
 });
