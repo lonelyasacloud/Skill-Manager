@@ -53,3 +53,12 @@ test('extracts a useful description from native SKILL.md', async () => {
   const manifest = await readManifest(path.join(root, 'demo'));
   assert.equal(manifest.description, 'Helps review code with concise, actionable feedback.');
 });
+
+test('parses SKILL.md frontmatter without leaking YAML into the description', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'skill-frontmatter-'));
+  await mkdir(path.join(root, 'frontmatter-demo'), { recursive: true });
+  await writeFile(path.join(root, 'frontmatter-demo', 'SKILL.md'), '---\nname: frontmatter-demo\ndescription: >\n  Clean description for the list.\n---\n\n# Details');
+  const manifest = await readManifest(path.join(root, 'frontmatter-demo'));
+  assert.equal(manifest.name, 'frontmatter-demo');
+  assert.equal(manifest.description, 'Clean description for the list.');
+});
