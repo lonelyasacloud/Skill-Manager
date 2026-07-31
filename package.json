@@ -2,6 +2,6 @@
   "name": "skill-manager",
   "private": true,
   "type": "module",
-  "scripts": {"test": "node --test", "dev": "node packages/cli/src/index.js"},
+  "scripts": {"test": "node --test", "dev": "node packages/cli/src/index.js", "web": "node packages/web/server.js"},
   "workspaces": ["packages/*"]
 }
