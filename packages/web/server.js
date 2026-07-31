@@ -7,7 +7,8 @@ import { discover, readConfig, writeConfig, recommend, scanProject } from '../co
 const root = path.dirname(fileURLToPath(import.meta.url));
 const project = process.env.SKILL_MANAGER_PROJECT || process.cwd();
 const packageMap = async () => { try { return JSON.parse(await readFile(path.join(project, 'skills-lock.json'), 'utf8')).skills || {}; } catch { return {}; } };
-const enrich = async skills => { const map = await packageMap(); return skills.map(s => ({ ...s, packageName: map[s.manifest.name]?.source || (s.source === 'codex' ? 'Codex system' : 'Local skills'), description: s.manifest.description || 'Codex Skill', category: s.source === 'codex' ? '系统 Skill' : '项目 Skill' })); };
+const classify = name => { const n = name.toLowerCase(); if (/test|debug|review|lint|quality/.test(n)) return '测试与质量'; if (/security|secure|attack|threat/.test(n)) return '安全'; if (/doc|write|pdf|presentation|slide/.test(n)) return '文档与知识'; if (/data|analytic|spreadsheet|report|kpi/.test(n)) return '数据与分析'; if (/react|frontend|web|design|figma|image/.test(n)) return '设计与前端'; if (/agent|cave|workflow|automation|commit/.test(n)) return 'Agent 与工作流'; return '其他'; };
+const enrich = async skills => { const map = await packageMap(); return skills.map(s => ({ ...s, packageName: map[s.manifest.name]?.source || (s.source === 'codex' ? 'Codex system' : 'Local skills'), description: String(s.manifest.description || 'Codex Skill').replace(/[#*_`]/g, '').replace(/\s+/g, ' ').slice(0, 180), category: classify(s.manifest.name) })); };
 const json = (res, value, code = 200) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); };
 const body = req => new Promise(resolve => { let data = ''; req.on('data', x => data += x); req.on('end', () => resolve(data ? JSON.parse(data) : {})); });
 
@@ -15,6 +16,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.url === '/api/skills') { const [skills, config] = await Promise.all([discover(), readConfig(project)]); return json(res, { skills: await enrich(skills), config }); }
     if (req.url === '/api/recommendations') { const [skills, config] = await Promise.all([discover(), readConfig(project)]); return json(res, recommend(await scanProject(project), await enrich(skills), config)); }
+    if (req.url.startsWith('/api/skill/')) { const name = decodeURIComponent(req.url.slice('/api/skill/'.length)); const skill = (await discover()).find(x => x.manifest.name === name); if (!skill) return json(res, { error: 'Skill not found' }, 404); return json(res, { content: await readFile(path.join(skill.path, 'SKILL.md'), 'utf8') }); }
     if (req.url === '/api/config' && req.method === 'POST') { const data = await body(req); await writeConfig(project, data); return json(res, data); }
     if (req.url === '/' || req.url === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(await readFile(path.join(root, 'index.html'))); }
     res.writeHead(404); res.end('Not found');
