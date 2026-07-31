@@ -15,7 +15,7 @@ const body = req => new Promise(resolve => { let data = ''; req.on('data', x => 
 const server = http.createServer(async (req, res) => {
   try {
     if (req.url === '/api/skills') { const [skills, config] = await Promise.all([discover(), readConfig(project)]); return json(res, { skills: await enrich(skills), config }); }
-    if (req.url === '/api/recommendations') { const [skills, config] = await Promise.all([discover(), readConfig(project)]); return json(res, recommend(await scanProject(project), await enrich(skills), config)); }
+    if (req.url === '/api/recommendations') { const [skills, config] = await Promise.all([discover(), readConfig(project)]); const enriched = await enrich(skills); const result = recommend(await scanProject(project), enriched, config); const fallback = enriched.filter(s => s.source === 'local' && !config.enabled.includes(s.manifest.name) && !result.some(r => r.skill.manifest.name === s.manifest.name)).map(skill => ({ skill, score: 1, reasons: ['当前项目已安装，尚未启用'] })); return json(res, [...result, ...fallback]); }
     if (req.url.startsWith('/api/skill/')) { const name = decodeURIComponent(req.url.slice('/api/skill/'.length)); const skill = (await discover()).find(x => x.manifest.name === name); if (!skill) return json(res, { error: 'Skill not found' }, 404); return json(res, { content: await readFile(path.join(skill.path, 'SKILL.md'), 'utf8') }); }
     if (req.url === '/api/config' && req.method === 'POST') { const data = await body(req); await writeConfig(project, data); return json(res, data); }
     if (req.url === '/' || req.url === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(await readFile(path.join(root, 'index.html'))); }
