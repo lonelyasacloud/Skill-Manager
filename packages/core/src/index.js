@@ -29,7 +29,7 @@ export async function readManifest(dir) { try { return parseSimpleYaml(await fs.
 export async function discover(roots = [storeRoot(), path.join(os.homedir(), '.codex', 'skills')]) {
   const found = []; const visit = async (dir, source) => { let entries; try { entries = await fs.readdir(dir, { withFileTypes: true }); } catch { return; }
     if (entries.some(e => e.isFile() && e.name === 'skill.yaml' || e.isFile() && e.name === 'SKILL.md')) { try { const manifest = await readManifest(dir); if (manifest.name) found.push({ manifest, path: dir, source: entries.some(e => e.name === 'SKILL.md') ? 'codex' : source }); } catch {} return; }
-    for (const e of entries) if (e.isDirectory() && !e.name.startsWith('.')) await visit(path.join(dir, e.name), source);
+    for (const e of entries) if (e.isDirectory() && !['.git', 'node_modules'].includes(e.name)) await visit(path.join(dir, e.name), source);
   }; for (const root of roots) await visit(root, root.includes('.codex') ? 'codex' : 'local'); return found;
 }
 const configDir = project => process.env.SKILL_MANAGER_CONFIG_DIR || path.join(project, '.skill-manager');

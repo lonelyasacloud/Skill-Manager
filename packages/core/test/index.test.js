@@ -37,3 +37,11 @@ test('discovers native Codex SKILL.md directories', async () => {
   assert.equal(result[0].manifest.name, 'native-demo');
   assert.equal(result[0].source, 'codex');
 });
+
+test('discovers Skills inside hidden Codex system directories', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'codex-hidden-'));
+  await mkdir(path.join(root, '.system', 'hidden-demo'), { recursive: true });
+  await writeFile(path.join(root, '.system', 'hidden-demo', 'SKILL.md'), '# Hidden Demo');
+  const result = await discover([root]);
+  assert.equal(result[0].manifest.name, 'hidden-demo');
+});
