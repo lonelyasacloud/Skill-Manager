@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSimpleYaml, readConfig, writeConfig } from '../src/index.js';
+import { parseSimpleYaml, readConfig, writeConfig, recommend } from '../src/index.js';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -20,4 +20,11 @@ test('writes and reads project Skill config as YAML', async () => {
   const file = await readFile(path.join(project, '.skill-manager', 'skills.yaml'), 'utf8');
   assert.match(file, /enabled:/);
   assert.deepEqual(await readConfig(project), { version: 1, enabled: ['demo'], disabled: ['old'] });
+});
+
+test('recommends a Skill when a recursive file glob matches', () => {
+  const skills = [{ manifest: { name: 'frontend', version: '1', detect: { files: ['src/**/*.tsx'] } } }];
+  const result = recommend({ files: ['src/App.tsx'], dependencies: [] }, skills, { enabled: [], disabled: [] });
+  assert.equal(result[0].skill.manifest.name, 'frontend');
+  assert.match(result[0].reasons[0], /文件/);
 });
