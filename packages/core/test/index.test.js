@@ -19,7 +19,13 @@ test('writes and reads project Skill config as YAML', async () => {
   await writeConfig(project, { version: 1, enabled: ['demo'], disabled: ['old'] });
   const file = await readFile(path.join(project, '.skill-manager', 'skills.yaml'), 'utf8');
   assert.match(file, /enabled:/);
-  assert.deepEqual(await readConfig(project), { version: 1, enabled: ['demo'], disabled: ['old'] });
+  assert.deepEqual(await readConfig(project), { version: 1, enabled: ['demo'], disabled: ['old'], reviewed: [] });
+});
+
+test('persists user review confirmations in project Skill config', async () => {
+  const project = await mkdtemp(path.join(tmpdir(), 'skill-manager-review-'));
+  await writeConfig(project, { version: 1, enabled: [], disabled: [], reviewed: ['imagegen'] });
+  assert.deepEqual((await readConfig(project)).reviewed, ['imagegen']);
 });
 
 test('recommends a Skill when a recursive file glob matches', () => {
