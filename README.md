@@ -6,6 +6,10 @@ Local-first dashboard and CLI for discovering, organizing, reviewing, and managi
 
 Skill Manager helps you distinguish project, user-installed, Codex system, and plugin Skills; install compatible Skills from GitHub; and manage the Skills you control without treating runtime-provided system components as ordinary files.
 
+## Dashboard preview
+
+![Skill Manager dashboard](assets/dashboard.png)
+
 ## Quick start
 
 ```bash
