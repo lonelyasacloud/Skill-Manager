@@ -1,0 +1,28 @@
+name: Skill compatibility report
+description: Report a Skill repository that is not discovered, classified, or installed as expected.
+title: "skill: "
+labels: [skill-compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not paste private SKILL.md content, access tokens, or personal file paths."
+  - type: input
+    id: repository
+    attributes:
+      label: Public repository URL
+      placeholder: "https://github.com/owner/repository"
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: Redacted Skill layout and observed behavior
+      placeholder: "skills/example/SKILL.md\nExpected: …\nActual: …"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Skill Manager version or commit
+    validations:
+      required: true
