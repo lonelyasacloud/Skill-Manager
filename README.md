@@ -95,3 +95,11 @@ npm run web
 - GitHub 安装的 Skill 默认存入 `~/.skill-manager/skills`，可通过 `SKILL_MANAGER_HOME` 覆盖。
 - 扫描器会识别 `.agents/skills`、项目 `.codex/skills`、`~/.codex/skills` 和 `~/.codex/plugins/cache` 内含 `SKILL.md` 的目录。
 - Skill Manager 只使用 Node 内置能力，扫描时不会执行 Skill 内附带的脚本。
+
+---
+
+## About LonelyCloud Labs
+
+本项目由 LonelyCloud Labs 发起并维护。
+
+LonelyCloud Labs is an independent software and research lab focused on privacy compliance, regulatory research, and practical software tools.
